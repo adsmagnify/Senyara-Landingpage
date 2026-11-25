@@ -14,11 +14,9 @@ const emptyForm = {
 };
 
 export function Booking() {
-  const [stage, setStage] = useState("quiz");
   const [path, setPath] = useState(null);
   const [step, setStep] = useState(0);
   const [picks, setPicks] = useState([]);
-  const [skipped, setSkipped] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -26,18 +24,16 @@ export function Booking() {
   const savingRef = useRef(false);
   const leadRef = useRef(null);
   const router = useRouter();
-  detailsRef.current = { form, path, skipped, picks };
+  detailsRef.current = { form, path, picks };
 
   const insight = buildInsight(picks);
   const question = QUESTIONS[step];
-  const progress = Math.round((step / QUESTIONS.length) * 100);
+  const finished = picks.length >= QUESTIONS.length;
+  const progress = Math.round((Math.min(picks.length, QUESTIONS.length) / QUESTIONS.length) * 100);
 
-  const live =
-    stage === "details"
-      ? "Add your details so your specialist can prepare."
-      : path
-        ? `Question ${step + 1} of ${QUESTIONS.length}. ${question?.text || ""}`
-        : "Choose which sounds more like your child.";
+  const live = path
+    ? `Optional question ${Math.min(step + 1, QUESTIONS.length)} of ${QUESTIONS.length}. ${question?.text || ""}`
+    : "Your details are required. The questions about your child are optional.";
 
   function update(field, value) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -47,7 +43,6 @@ export function Booking() {
     setPath(id);
     setStep(0);
     setPicks([]);
-    setSkipped(false);
     setFormError("");
   }
 
@@ -56,14 +51,9 @@ export function Booking() {
       ...option,
       question: question.text,
     });
-    const nextStep = step + 1;
     setPicks(nextPicks);
     setFormError("");
-    if (nextStep >= QUESTIONS.length) {
-      setStage("details");
-      return;
-    }
-    setStep(nextStep);
+    if (step + 1 < QUESTIONS.length) setStep(step + 1);
   }
 
   function backQuestion() {
@@ -76,24 +66,15 @@ export function Booking() {
     setPicks(picks.slice(0, -1));
   }
 
-  function skip() {
-    setSkipped(true);
-    setFormError("");
-    setStage("details");
-  }
-
   function changeAnswers() {
-    setSkipped(false);
     setFormError("");
     if (picks.length === 0) {
       setPath(null);
       setStep(0);
-      setStage("quiz");
       return;
     }
     setPicks(picks.slice(0, -1));
     setStep(Math.max(0, picks.length - 1));
-    setStage("quiz");
   }
 
   function leadBody(extra) {
@@ -107,7 +88,7 @@ export function Booking() {
       start: current.form.start,
       consent: current.form.consent,
       path: current.path,
-      skipped: current.skipped,
+      skipped: current.picks.length === 0,
       picks: current.picks.map((pick) => ({ question: pick.question, answer: pick.label })),
       summary: answers.summaryLine,
       mirror: answers.mirror,
@@ -170,19 +151,8 @@ export function Booking() {
             Take the first step towards <em>understanding your child’s learning</em>
           </h2>
           <p className="lede-sm">
-            Answer 5 short questions about your child, so your Learning Specialist can prepare. Then pick a time that suits you.
+            Add your details to book. The questions about your child are optional, so answer them only if you want your specialist to prepare.
           </p>
-        </div>
-
-        <div className="stepper" aria-label="Booking steps">
-          {[
-            ["1", "About your child", stage === "quiz"],
-            ["2", "Your details", stage === "details"],
-          ].map(([n, label, on]) => (
-            <span key={n} className={on ? "stepper-item is-on" : "stepper-item"}>
-              {n} · {label}
-            </span>
-          ))}
         </div>
 
         <div className="book-card">
@@ -190,62 +160,124 @@ export function Booking() {
             {live}
           </p>
 
-          {stage === "quiz" && !path && (
-            <div className="stack">
-              <h3>First, which sounds more like your child?</h3>
-              <div className="choice-grid one">
-                {PATHS.map((item) => (
-                  <button key={item.id} type="button" className="choice" onClick={() => choosePath(item.id)}>
-                    <strong>{item.title}</strong>
-                    <span>{item.sub}</span>
-                  </button>
-                ))}
-              </div>
-              <button type="button" className="text-btn" onClick={skip}>
-                Prefer to skip the questions? Pick a time now
-              </button>
-            </div>
-          )}
+          <form className="stack" onSubmit={onDetails} noValidate>
+            <h3 className="serif">Your details</h3>
+            <p className="quiet">These are required before you can book.</p>
 
-          {stage === "quiz" && path && question && (
-            <div className="stack">
-              <div className="quiz-meta">
-                <span>About your child</span>
-                <span>
-                  Question {step + 1} of {QUESTIONS.length}
-                </span>
-              </div>
-              <div
-                className="bar"
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={progress}
-                aria-label="Quiz progress"
-              >
-                <div className="bar-fill" style={{ width: `${progress}%` }} />
-              </div>
-              <h3>{question.text}</h3>
-              <div className="choice-grid">
-                {question.options.map((option) => (
-                  <button key={option.label} type="button" className="choice flat" onClick={() => chooseOption(option)}>
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-              <button type="button" className="text-btn back" onClick={backQuestion}>
-                ← Back
-              </button>
-              <button type="button" className="text-btn" onClick={skip}>
-                Prefer to skip the questions? Pick a time now
-              </button>
+            <label className="field" htmlFor="g-name">
+              Your name
+              <input
+                id="g-name"
+                name="name"
+                type="text"
+                autoComplete="name"
+                required
+                value={form.name}
+                onChange={(event) => update("name", event.target.value)}
+              />
+            </label>
+            <label className="field" htmlFor="g-wa">
+              WhatsApp number
+              <input
+                id="g-wa"
+                name="tel"
+                type="tel"
+                autoComplete="tel"
+                placeholder="+971"
+                required
+                value={form.phone}
+                onChange={(event) => update("phone", event.target.value)}
+              />
+            </label>
+            <div className="split">
+              <label className="field" htmlFor="g-age">
+                Child’s age
+                <select id="g-age" required value={form.age} onChange={(event) => update("age", event.target.value)}>
+                  {AGES.map((item) => (
+                    <option key={item}>{item}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="field" htmlFor="g-area">
+                Where do you live?
+                <select id="g-area" required value={form.area} onChange={(event) => update("area", event.target.value)}>
+                  {AREAS.map((item) => (
+                    <option key={item}>{item}</option>
+                  ))}
+                </select>
+              </label>
             </div>
-          )}
+            <label className="field" htmlFor="g-start">
+              When would you like support to start?
+              <select id="g-start" required value={form.start} onChange={(event) => update("start", event.target.value)}>
+                {STARTS.map((item) => (
+                  <option key={item}>{item}</option>
+                ))}
+              </select>
+            </label>
+            <label className="check-row" htmlFor="g-consent">
+              <input
+                id="g-consent"
+                type="checkbox"
+                required
+                checked={form.consent}
+                onChange={(event) => update("consent", event.target.checked)}
+              />
+              <span>I agree to be contacted about my free session. My answers are only used to prepare it.</span>
+            </label>
 
-          {stage === "details" && (
-            <form className="stack" onSubmit={onDetails} noValidate>
-              <h3 className="serif">Thank you. Here’s what you shared:</h3>
-              {!skipped && picks.length > 0 && (
+            <div className="quiz-optional">
+              <p className="optional-tag">Optional</p>
+              <h3>About your child</h3>
+              <p className="quiet">Answer only if you want to. You can submit without these.</p>
+
+              {!path && (
+                <>
+                  <h3>Which sounds more like your child?</h3>
+                  <div className="choice-grid one">
+                    {PATHS.map((item) => (
+                      <button key={item.id} type="button" className="choice" onClick={() => choosePath(item.id)}>
+                        <strong>{item.title}</strong>
+                        <span>{item.sub}</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {path && !finished && question && (
+                <>
+                  <div className="quiz-meta">
+                    <span>About your child</span>
+                    <span>
+                      Question {step + 1} of {QUESTIONS.length}
+                    </span>
+                  </div>
+                  <div
+                    className="bar"
+                    role="progressbar"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={progress}
+                    aria-label="Quiz progress"
+                  >
+                    <div className="bar-fill" style={{ width: `${progress}%` }} />
+                  </div>
+                  <h3>{question.text}</h3>
+                  <div className="choice-grid">
+                    {question.options.map((option) => (
+                      <button key={option.label} type="button" className="choice flat" onClick={() => chooseOption(option)}>
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+                  <button type="button" className="text-btn back" onClick={backQuestion}>
+                    ← Back
+                  </button>
+                </>
+              )}
+
+              {finished && (
                 <>
                   <div className="summary-dark">
                     <strong>A starting picture, not a label.</strong> {insight.result.name}. {insight.summaryLine}
@@ -256,85 +288,22 @@ export function Booking() {
                     ))}
                   </div>
                   <p className="quiet">{insight.result.text}</p>
+                  <button type="button" className="text-btn back" onClick={changeAnswers}>
+                    ← Change my answers
+                  </button>
                 </>
               )}
-              {(skipped || picks.length === 0) && (
-                <div className="summary-dark">You can share more about your child during the session.</div>
-              )}
-              <p className="quiet">Your Learning Specialist will read this before your session, so the time is spent on your child.</p>
+            </div>
 
-              <label className="field" htmlFor="g-name">
-                Your name
-                <input
-                  id="g-name"
-                  name="name"
-                  type="text"
-                  autoComplete="name"
-                  value={form.name}
-                  onChange={(event) => update("name", event.target.value)}
-                />
-              </label>
-              <label className="field" htmlFor="g-wa">
-                WhatsApp number
-                <input
-                  id="g-wa"
-                  name="tel"
-                  type="tel"
-                  autoComplete="tel"
-                  placeholder="+971"
-                  value={form.phone}
-                  onChange={(event) => update("phone", event.target.value)}
-                />
-              </label>
-              <div className="split">
-                <label className="field" htmlFor="g-age">
-                  Child’s age
-                  <select id="g-age" value={form.age} onChange={(event) => update("age", event.target.value)}>
-                    {AGES.map((item) => (
-                      <option key={item}>{item}</option>
-                    ))}
-                  </select>
-                </label>
-                <label className="field" htmlFor="g-area">
-                  Where do you live?
-                  <select id="g-area" value={form.area} onChange={(event) => update("area", event.target.value)}>
-                    {AREAS.map((item) => (
-                      <option key={item}>{item}</option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-              <label className="field" htmlFor="g-start">
-                When would you like support to start?
-                <select id="g-start" value={form.start} onChange={(event) => update("start", event.target.value)}>
-                  {STARTS.map((item) => (
-                    <option key={item}>{item}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="check-row" htmlFor="g-consent">
-                <input
-                  id="g-consent"
-                  type="checkbox"
-                  checked={form.consent}
-                  onChange={(event) => update("consent", event.target.checked)}
-                />
-                <span>I agree to be contacted about my free session. My answers are only used to prepare it.</span>
-              </label>
-              {formError && (
-                <p className="form-error" role="alert">
-                  {formError}
-                </p>
-              )}
-              <button type="submit" className="btn btn-green btn-cta" disabled={submitting}>
-                {submitting ? "Submitting…" : "Submit"}
-              </button>
-              <button type="button" className="text-btn back" onClick={changeAnswers}>
-                ← Change my answers
-              </button>
-            </form>
-          )}
-
+            {formError && (
+              <p className="form-error" role="alert">
+                {formError}
+              </p>
+            )}
+            <button type="submit" className="btn btn-green btn-cta" disabled={submitting}>
+              {submitting ? "Submitting…" : "Submit"}
+            </button>
+          </form>
         </div>
       </div>
     </section>
