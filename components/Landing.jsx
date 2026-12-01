@@ -68,26 +68,62 @@ function Header({ formInView }) {
   );
 }
 
+function SoundIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" />
+      <path d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+const VSL_SRC = "/Senyara-VSL-16x9-preview-720p....mp4";
+const STORY_SRC = "/senyara%20testimonial.mp4";
+
 function Hero() {
   const videoRef = useRef(null);
-  const [playing, setPlaying] = useState(false);
+  // "idle": poster and play button. "muted": playing on its own without sound. "sound": the parent turned sound on.
+  const [mode, setMode] = useState("idle");
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
 
-  const play = () => {
+  // Browsers only allow autoplay without sound. Start once the page has loaded so the form comes first.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || navigator.connection?.saveData) return undefined;
+    let cancelled = false;
+    const start = () => {
+      if (cancelled || modeRef.current !== "idle") return;
+      video.muted = true;
+      video.loop = true;
+      if (!video.getAttribute("src")) video.src = VSL_SRC;
+      video
+        .play()
+        .then(() => {
+          if (!cancelled) setMode((current) => (current === "idle" ? "muted" : current));
+        })
+        .catch(() => {
+          /* Autoplay was blocked, so the play button stays. */
+        });
+    };
+    if (document.readyState === "complete") start();
+    else window.addEventListener("load", start, { once: true });
+    return () => {
+      cancelled = true;
+      window.removeEventListener("load", start);
+    };
+  }, []);
+
+  // Play from the start with sound.
+  const playWithSound = () => {
     const video = videoRef.current;
     if (!video) return;
-    if (!video.getAttribute("src")) {
-      video.src = "/Senyara-VSL-16x9-preview-720p....mp4";
-      video.addEventListener(
-        "loadeddata",
-        () => {
-          video.play().catch(() => setPlaying(false));
-        },
-        { once: true },
-      );
-    } else {
-      video.play().catch(() => setPlaying(false));
-    }
-    setPlaying(true);
+    if (!video.getAttribute("src")) video.src = VSL_SRC;
+    video.muted = false;
+    video.loop = false;
+    video.currentTime = 0;
+    setMode("sound");
+    video.play().catch(() => setMode("idle"));
   };
 
   return (
@@ -116,23 +152,29 @@ function Hero() {
               Watch · 2 min
             </p>
             <div className="video-shell">
-              <div className={`video${playing ? " is-playing" : ""}`}>
+              <div className={`video${mode === "idle" ? "" : " is-playing"}`}>
                 <video
                   ref={videoRef}
                   className="vsl"
                   poster="/hero.jpg"
-                  controls={playing}
+                  controls={mode === "sound"}
                   playsInline
                   preload="none"
-                  onPlay={() => setPlaying(true)}
                 />
-                {!playing && (
+                {mode === "idle" && (
                   <>
                     <span className="video-badge">Watch · 2 min</span>
-                    <button type="button" className="play" aria-label="Play the message" onClick={play}>
+                    <button type="button" className="play" aria-label="Play the message" onClick={playWithSound}>
                       <PlayIcon />
                     </button>
                   </>
+                )}
+                {mode === "muted" && (
+                  <button type="button" className="vsl-sound" onClick={playWithSound} aria-label="Turn on sound">
+                    <span>
+                      <SoundIcon />
+                    </span>
+                  </button>
                 )}
               </div>
             </div>
@@ -140,6 +182,83 @@ function Hero() {
         </div>
         <div className="hero-form-slot">
           <BookingForm />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const STORY_GAINS = [
+  "Looks forward to his lessons",
+  "Feels less overwhelmed before assessments",
+  "Math tests? “It’s easy.”",
+];
+
+function ParentStory() {
+  const videoRef = useRef(null);
+  const [playing, setPlaying] = useState(false);
+
+  const play = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (!video.getAttribute("src")) video.src = STORY_SRC;
+    video.muted = false;
+    setPlaying(true);
+    video.play().catch(() => setPlaying(false));
+  };
+
+  return (
+    <section className="band band-plain" aria-labelledby="parent-story">
+      <div className="wrap story">
+        <div className={`story-frame${playing ? " is-playing" : ""}`}>
+          <video
+            ref={videoRef}
+            poster="/katrina-story.jpg"
+            playsInline
+            preload="none"
+            controls={playing}
+            onEnded={() => setPlaying(false)}
+          />
+          {!playing && (
+            <button type="button" className="story-play" onClick={play}>
+              <span>
+                <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M8 5v14l11-7z" fill="currentColor" />
+                </svg>
+                Katrina’s video
+              </span>
+            </button>
+          )}
+        </div>
+        <div className="story-copy">
+          <p className="eyebrow">A parent’s story</p>
+          <h2 id="parent-story" className="story-quote">
+            <span>“He was trying so hard.</span>
+            <span>I just couldn’t help him with it.”</span>
+          </h2>
+          <p>
+            Katrina’s son Kian loves to learn. He’d stay up until midnight studying during exams, but algebra still left him stuck. Here’s what changed in 4 weeks.
+          </p>
+          <p className="story-changed">What changed for Kian:</p>
+          <ul className="story-gains">
+            {STORY_GAINS.map((line) => (
+              <li key={line}>
+                <Check /> {line}
+              </li>
+            ))}
+          </ul>
+          <blockquote className="story-note">
+            <p>
+              “Seeking additional support doesn’t mean I’m giving up my responsibilities as a mum. It’s finding the right people to complement them.”
+            </p>
+            <footer>— Katrina, Kian’s mum · Senyara parent</footer>
+          </blockquote>
+          <div className="cta-block story-cta">
+            <a className="btn btn-green btn-cta" href="#book">
+              Book my free Clarity Session →
+            </a>
+            <span>Free · Online · 30 min · No obligation</span>
+          </div>
         </div>
       </div>
     </section>
@@ -285,6 +404,8 @@ export default function App() {
             </div>
           </div>
         </section>
+
+        <ParentStory />
 
         <section id="offer" className="band">
           <div className="wrap section">

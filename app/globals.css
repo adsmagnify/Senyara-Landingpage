@@ -428,7 +428,8 @@ h1 {
 .section, .faq, .book, .band-plain.tight { padding: 64px 0; }
 .trust + .band > .section { padding-top: 40px; padding-bottom: 32px; }
 .trust + .band > .section .display { margin-bottom: 32px; }
-.trust + .band + .band-plain.tight { padding-top: 0; }
+/* Two cream sections in a row share one gap instead of doubling it. */
+.band-plain + .band-plain.tight { padding-top: 0; }
 
 .cards { display: grid; gap: 16px; }
 .cards.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -516,6 +517,158 @@ h1 {
 .reframe-title em { font-style: italic; color: var(--gold); }
 .reframe p { margin: 0; max-width: 640px; font-size: 17px; line-height: 1.6; color: var(--mint-line); }
 .reframe .reframe-title { color: var(--white); }
+
+/* The section before it already ends with 64px, so only the bottom needs space. */
+.story {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 680px);
+  justify-content: center;
+  column-gap: 88px;
+  row-gap: 28px;
+  align-items: center;
+  padding: 0 0 64px;
+}
+.story-frame {
+  position: relative;
+  width: 300px;
+  aspect-ratio: 9 / 16;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--forest);
+  box-shadow: 0 16px 36px rgba(17, 59, 36, 0.16);
+}
+.story-frame video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  background: var(--forest);
+}
+.story-frame:not(.is-playing)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(11, 36, 21, 0.78), rgba(11, 36, 21, 0.05) 42%);
+  pointer-events: none;
+}
+.story-play {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 14px 12px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.story-play span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--forest);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: 0 8px 18px rgba(11, 36, 21, 0.28);
+}
+.story-play:hover span { background: #f3d78e; }
+.story-play:focus-visible { outline: none; }
+.story-play:focus-visible span { outline: 3px solid var(--white); outline-offset: 2px; }
+.story-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+  min-width: 0;
+}
+.story-copy .eyebrow { margin: 0; }
+.story-quote {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: clamp(26px, 3vw, 34px);
+  line-height: 1.15;
+  letter-spacing: -0.4px;
+  color: var(--forest);
+}
+/* Both lines start where "He" starts, after the opening quote mark (about 0.43em wide). */
+.story-quote span { padding-left: 0.43em; text-wrap: pretty; }
+.story-quote span:first-child { text-indent: -0.43em; }
+.story-copy > p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.story-copy > p.story-changed {
+  font-weight: 700;
+  color: var(--forest);
+}
+.story-gains {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.story-gains li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--forest);
+}
+/* Keep the tick on the first line when an item wraps (24px line, 14px tick). */
+.story-gains .tick { margin-top: 5px; color: var(--green); }
+.story-note {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.story-note p {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--forest);
+}
+.story-note footer {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.story-cta { align-items: flex-start; margin-top: 4px; }
+.story-cta span { letter-spacing: 0.01em; }
+
+@media (max-width: 980px) {
+  .story { column-gap: 48px; grid-template-columns: 240px minmax(0, 1fr); }
+  .story-frame { width: 240px; }
+}
+@media (max-width: 720px) {
+  .story { grid-template-columns: 1fr; gap: 22px; padding-bottom: 48px; }
+  .story-frame { width: 200px; justify-self: center; }
+  /* Lines wrap here, so use one even line spacing for the whole quote. */
+  .story-quote { max-width: none; gap: 0; line-height: 1.22; }
+  /* Centred under the video on phones. */
+  .story-copy { align-items: center; text-align: center; }
+  .story-quote span,
+  .story-quote span:first-child { padding-left: 0; text-indent: 0; }
+  .story-gains { align-items: center; }
+  .story-gains li { display: block; }
+  .story-gains .tick { display: inline-block; margin: 0 2px 0 0; vertical-align: -1px; }
+  .story-cta { align-items: center; }
+}
 
 .samples { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .sample {
@@ -897,6 +1050,9 @@ h1 {
   .foot { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 720px) {
+  /* Same 16px side margin as the header and first screen, and a tighter rhythm on phones. */
+  .wrap { width: calc(100% - 32px); }
+  .section, .faq, .book, .band-plain.tight { padding: 48px 0; }
   .hide-sm { display: none !important; }
   .cards.three, .cards.two, .split, .pair, .photo-row, .times { grid-template-columns: 1fr; }
   .video-quote { font-size: 17px; }
@@ -1116,6 +1272,34 @@ h1 {
 }
 .hero .play svg { width: 30px; height: 30px; }
 .hero .video-badge { left: 16px; bottom: 14px; font-size: 13px; }
+/* While the video plays on its own without sound: a small sound icon in the top-right corner.
+   Tapping anywhere on the video also turns sound on. */
+.vsl-sound {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 14px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.vsl-sound span {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(17, 59, 36, 0.72);
+  color: var(--white);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+.vsl-sound:hover span { background: var(--m-forest); transform: scale(1.06); }
+.vsl-sound:focus-visible { outline: none; }
+.vsl-sound:focus-visible span { outline: 3px solid var(--m-gold); outline-offset: 2px; }
 .video-badge {
   position: absolute;
   left: 12px;
@@ -1228,32 +1412,97 @@ h1 {
   color: var(--m-label);
 }
 .pill-row { clear: both; display: flex; flex-wrap: wrap; gap: 6px; }
-.pill-opt { position: relative; display: inline-flex; cursor: pointer; max-width: 100%; }
-.pill-opt input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.pill-opt span {
+.pill-opt {
   display: inline-flex;
   align-items: center;
+  max-width: 100%;
   min-height: 36px;
+  margin: 0;
   padding: 6px 12px;
   border: 1px solid var(--m-input);
   border-radius: 18px;
   background: var(--white);
+  font-family: inherit;
   font-size: 13px;
+  font-weight: 400;
   line-height: 1.3;
   color: var(--m-text);
+  text-align: left;
+  cursor: pointer;
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
-.pill-opt:hover span { border-color: var(--m-forest); }
-.pill-opt input:checked + span { background: var(--m-forest); border-color: var(--m-forest); color: var(--white); }
-.pill-opt input:focus-visible + span { outline: 3px solid var(--m-gold); outline-offset: 2px; }
+.pill-opt:hover { border-color: var(--m-forest); }
+.pill-opt:active { background: var(--m-forest); border-color: var(--m-forest); color: var(--white); }
+.pill-opt:focus-visible { outline: 3px solid var(--m-gold); outline-offset: 2px; }
+
+/* Child's age and area side by side. */
+.hero-form .field-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+
+/* Optional questions, one at a time. */
+.opt-step {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--m-muted);
+}
+.opt-bar {
+  display: block;
+  height: 4px;
+  margin-bottom: 10px;
+  border-radius: 2px;
+  background: var(--m-rule);
+  overflow: hidden;
+}
+.opt-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--m-forest);
+  transition: width 200ms ease;
+}
+.opt-back {
+  display: inline-block;
+  margin: 8px 0 0;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--m-forest);
+  cursor: pointer;
+}
+.opt-back:hover { text-decoration: underline; text-underline-offset: 3px; }
+.opt-back:focus-visible { outline: 3px solid var(--m-gold); outline-offset: 2px; border-radius: 2px; }
+.opt-result { clear: both; }
+.opt-result p { margin: 0; }
+.opt-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--m-gold-ink);
+}
+.opt-result .opt-name {
+  margin-top: 2px;
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--m-forest);
+}
+.opt-mirror {
+  margin: 8px 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--m-text);
+}
+.opt-mirror li + li { margin-top: 2px; }
+.opt-text { font-size: 13px; line-height: 1.45; color: var(--m-muted); }
 
 .hero-form .form-error { margin: 0; font-size: 13px; color: var(--clay); }
 .form-submit {
@@ -1352,7 +1601,11 @@ h1 {
   .opt-label { margin: 0; padding: 2px 4px 0; color: var(--m-gold); }
   .opt-box { border-radius: 14px; }
   .opt-box legend { font-size: 12px; }
-  .pill-opt span { padding: 6px 10px; font-size: 12px; text-align: left; }
+  .pill-opt { padding: 6px 10px; font-size: 12px; }
+  .hero-form .field-pair { gap: 10px; }
+  .opt-mirror,
+  .opt-text { font-size: 12px; }
+  .opt-result .opt-name { font-size: 16px; }
   .hero-form .form-error { color: #ffd0c2; }
   .form-submit { height: 50px; font-size: 16px; }
   .form-note { font-size: 11px; line-height: 1.4; color: #c9d8cd; }
@@ -1379,6 +1632,8 @@ h1 {
   .hero-grid .video-shell { width: 100%; }
   .hero .play { width: 64px; height: 64px; }
   .hero .play svg { width: 28px; height: 28px; }
+  .vsl-sound { padding: 10px; }
+  .vsl-sound span { width: 36px; height: 36px; }
 
   .dock {
     position: fixed;

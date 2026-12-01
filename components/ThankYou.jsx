@@ -219,12 +219,12 @@ export function ThankYou() {
               <p className="eyebrow">Thank you</p>
               <h1>
                 Thank you, {booking.name}.
-                <span>{scheduled ? "Your call is on the calendar." : "Now is the time to schedule a call."}</span>
+                <span>{scheduled ? "Your call is on the calendar." : "Almost there."}</span>
               </h1>
               <p className="hero-copy">
                 {scheduled
                   ? "A Senyara Learning Specialist will meet you online. Everything from the session is free, and yours to keep."
-                  : "Your details are saved. Choose a 30-minute time below, and your Learning Specialist will meet you online."}
+                  : "Pick any time that suits you, your Clarity Session is free."}
               </p>
               {scheduled ? (
                 <div className="summary-dark thanks-slot">
