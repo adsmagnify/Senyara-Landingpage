@@ -1,6 +1,7 @@
 import { after, NextResponse } from "next/server";
 import { BookingError, createBooking } from "../../../lib/bookings.js";
 import { notifyOffice } from "../../../lib/mail.js";
+import { metaContext, sendMetaEvent } from "../../../lib/meta.js";
 import { pushLeadToSheet } from "../../../lib/sheets.js";
 
 export const dynamic = "force-dynamic";
@@ -15,13 +16,15 @@ export async function POST(request) {
   }
   try {
     const booking = await createBooking(body, { deferSheet: true });
+    const meta = metaContext(request);
     after(async () => {
-      try {
-        await pushLeadToSheet(booking);
-      } catch (error) {
-        console.error(`The lead spreadsheet was not updated: ${error.message}`);
-      }
-      await notifyOffice(booking);
+      await Promise.all([
+        pushLeadToSheet(booking).catch((error) => {
+          console.error(`The lead spreadsheet was not updated: ${error.message}`);
+        }),
+        notifyOffice(booking),
+        sendMetaEvent("Lead", booking, meta),
+      ]);
     });
     return NextResponse.json({ booking }, { status: 201 });
   } catch (error) {

@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Booking } from "./Booking.jsx";
+import { useEffect, useRef, useState } from "react";
+import { BookingForm, WhatsAppIcon, trackWhatsApp } from "./Booking.jsx";
 import {
   FAQS,
   GROWTH,
@@ -12,6 +12,7 @@ import {
   STANDARDS,
   STEPS,
   STRATEGIES,
+  WA_GENERAL,
 } from "../lib/content.js";
 
 function Check() {
@@ -30,26 +31,35 @@ function PlayIcon() {
   );
 }
 
-function Header() {
+function Header({ formInView }) {
   return (
     <>
       <div className="topbar">
-        <strong>Free Online Clarity Session</strong> · Answer 5 quick questions, then pick a time that suits you
+        <strong>Free Online Clarity Session</strong> · Book in 30 seconds<span className="hide-sm">, then pick a time</span>
       </div>
       <header className="site-header">
-        <div className="wrap header-row">
+        <div className="header-row">
           <a href="#top" className="brand-lockup">
             <img src="/logo-stack.jpg" alt="" />
-            <span>Senyara<br />Learning</span>
+            <span>
+              Senyara<br className="brand-break" /> Learning
+            </span>
           </a>
-          <nav className="nav hide-sm" aria-label="Page">
-            <a href="#offer">What you leave with</a>
-            <a href="#how">How it works</a>
-            <a href="#faq">Questions</a>
-          </nav>
           <div className="header-actions">
-            <a className="btn btn-green hide-sm" href="#book">
+            <span className="header-place">
+              <span className="hide-sm">Centre in </span>Deira, Dubai
+            </span>
+            <a
+              className={`btn btn-green header-book hide-sm${formInView ? "" : " is-on"}`}
+              href="#book"
+              tabIndex={formInView ? -1 : undefined}
+              aria-hidden={formInView ? "true" : undefined}
+            >
               Book free session
+            </a>
+            <a className="header-wa hide-sm" href={WA_GENERAL} target="_blank" rel="noreferrer" onClick={trackWhatsApp}>
+              <WhatsAppIcon size={18} />
+              WhatsApp us
             </a>
           </div>
         </div>
@@ -82,48 +92,54 @@ function Hero() {
 
   return (
     <section className="hero">
-      <div className="hero-inner">
-        <p className="pill">Free Online Clarity Session · For parents across the UAE</p>
-        <h1>
-          <span className="line">Your child is putting in the effort.</span>
-          <span className="line">So what’s still getting in the way?</span>
-        </h1>
-        <p className="hero-copy">
-          Homework battles, effort that isn’t showing, confidence slipping. Watch this 2-minute message, then book a free online session to find out what’s really going on.
-        </p>
-        <div className="video-shell">
-          <div className={`video${playing ? " is-playing" : ""}`}>
-            <video
-              ref={videoRef}
-              className="vsl"
-              poster="/hero.jpg"
-              controls={playing}
-              playsInline
-              preload="none"
-              onPlay={() => setPlaying(true)}
-            />
-            {!playing && (
-              <>
-                <span className="badge gold">Watch first · 2 min</span>
-                <button type="button" className="play" aria-label="Play the message" onClick={play}>
-                  <PlayIcon />
-                </button>
-              </>
-            )}
+      <div className="hero-inner hero-grid">
+        <div className="hero-left">
+          <div className="hero-head">
+            <p className="pill">Free Online Clarity Session · For parents across the UAE</p>
+            <h1>
+              <span className="line">Your child is putting in the effort.</span>{" "}
+              <span className="line">So what’s still getting in the way?</span>
+            </h1>
+            <p className="hero-copy">
+              Homework battles, effort that isn’t showing, confidence slipping. Watch this 2-minute message, then book a free online session to find out what’s really going on.
+            </p>
+          </div>
+          <div className="hero-media">
+            <div className="chips">
+              {STACK.map((item) => (
+                <span key={item.t} className="chip">
+                  <Check /> {item.t}
+                </span>
+              ))}
+            </div>
+            <p className="video-label" aria-hidden="true">
+              Watch · 2 min
+            </p>
+            <div className="video-shell">
+              <div className={`video${playing ? " is-playing" : ""}`}>
+                <video
+                  ref={videoRef}
+                  className="vsl"
+                  poster="/hero.jpg"
+                  controls={playing}
+                  playsInline
+                  preload="none"
+                  onPlay={() => setPlaying(true)}
+                />
+                {!playing && (
+                  <>
+                    <span className="video-badge">Watch · 2 min</span>
+                    <button type="button" className="play" aria-label="Play the message" onClick={play}>
+                      <PlayIcon />
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
           </div>
         </div>
-        <div className="cta-block">
-          <a className="btn btn-gold btn-cta" href="#book">
-            Book my Free Online Clarity Session →
-          </a>
-          <span>2 quick steps: 5 questions about your child, then pick a time</span>
-          <div className="chips">
-            {STACK.map((item) => (
-              <span key={item.t} className="chip">
-                <Check /> {item.t}
-              </span>
-            ))}
-          </div>
+        <div className="hero-form-slot">
+          <BookingForm />
         </div>
       </div>
     </section>
@@ -156,18 +172,77 @@ function Faq() {
             );
           })}
         </div>
+        <div className="cta-block faq-cta">
+          <a className="btn btn-green btn-cta" href="#book">
+            Book my Free Online Clarity Session →
+          </a>
+          <span>Takes 30 seconds to book</span>
+        </div>
       </div>
     </section>
   );
 }
 
+function useFormInView() {
+  const [inView, setInView] = useState(true);
+  useEffect(() => {
+    const form = document.getElementById("book");
+    if (!form || typeof IntersectionObserver === "undefined") return undefined;
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: 0 });
+    observer.observe(form);
+    return () => observer.disconnect();
+  }, []);
+  return inView;
+}
+
+function useBookLinks() {
+  useEffect(() => {
+    function onClick(event) {
+      const link = event.target.closest?.('a[href="#book"]');
+      if (!link) return;
+      const form = document.getElementById("book");
+      if (!form) return;
+      event.preventDefault();
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      form.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      if (window.location.hash !== "#book") history.replaceState(null, "", "#book");
+      window.setTimeout(() => document.getElementById("b-name")?.focus({ preventScroll: true }), reduce ? 0 : 450);
+    }
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, []);
+}
+
+// Phone-only bottom bar, always on screen (desktop keeps these in the sticky header).
+function Dock() {
+  return (
+    <div className="dock">
+      <a
+        className="dock-wa"
+        href={WA_GENERAL}
+        target="_blank"
+        rel="noreferrer"
+        aria-label="Chat with us on WhatsApp"
+        onClick={trackWhatsApp}
+      >
+        <WhatsAppIcon size={22} />
+      </a>
+      <a className="btn btn-green dock-book" href="#book">
+        Book free session
+      </a>
+    </div>
+  );
+}
+
 export default function App() {
+  useBookLinks();
+  const formInView = useFormInView();
   return (
     <div className="page" id="top">
       <a className="skip" href="#book">
         Skip to booking
       </a>
-      <Header />
+      <Header formInView={formInView} />
       <main>
         <Hero />
 
@@ -408,7 +483,6 @@ export default function App() {
         </section>
 
         <Faq />
-        <Booking />
       </main>
 
       <footer className="site-footer">
@@ -426,7 +500,7 @@ export default function App() {
           <div>
             <p className="foot-label">Contact</p>
             <a href="tel:+97143764924">+971 4 376 4924</a>
-            <a href="https://wa.me/971565480898" target="_blank" rel="noreferrer">WhatsApp +971 56 548 0898</a>
+            <a href="https://wa.me/971565480898" target="_blank" rel="noreferrer" onClick={trackWhatsApp}>WhatsApp +971 56 548 0898</a>
             <a href="mailto:learn@senyaralearning.com">learn@senyaralearning.com</a>
           </div>
           <div>
@@ -439,11 +513,7 @@ export default function App() {
         </div>
       </footer>
 
-      <div className="sticky-bar">
-        <a className="btn btn-green btn-cta" href="#book">
-          Book free session
-        </a>
-      </div>
+      <Dock />
     </div>
   );
 }

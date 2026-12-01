@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { waLink } from "../lib/content.js";
+import { PATHS, waLink } from "../lib/content.js";
+import { SCHEDULE_EVENT, trackOnce } from "../lib/pixel.js";
 
 const CALENDLY_URL = "https://calendly.com/learn-senyaralearning/30min";
 
@@ -12,6 +13,16 @@ const NEXT = [
   { n: "2", t: "We confirm on WhatsApp", d: "You’ll get a message on the number you gave us, with the time and how to join." },
   { n: "3", t: "You join online", d: "A quiet spot, and a phone, tablet, or laptop, is all you need. The session is 30 minutes." },
 ];
+
+function childNote(booking) {
+  const parts = [];
+  if (booking.age) parts.push(`Child aged ${booking.age}`);
+  if (booking.area) parts.push(booking.area);
+  const path = PATHS.find((item) => item.id === booking.path);
+  if (path) parts.push(path.title.replace(/[“”"]/g, ""));
+  if (booking.start) parts.push(`Start: ${booking.start}`);
+  return parts.join(". ");
+}
 
 function cachedLead(id) {
   if (!id) return null;
@@ -94,7 +105,7 @@ export function ThankYou() {
           name: current.name,
           customAnswers: {
             a1: current.phone,
-            a2: `Child ${current.age}, ${current.area}. Start: ${current.start}`,
+            a2: childNote(current),
           },
         },
       });
@@ -120,6 +131,8 @@ export function ThankYou() {
       const current = bookingRef.current;
       if (!current) return;
       savingRef.current = true;
+      // The time is booked in Calendly at this point, so this is the real booking Meta should optimise for.
+      trackOnce(SCHEDULE_EVENT, current.id, { content_name: "Free Online Clarity Session" });
       setSavingTime(true);
       setScheduleError("");
       const payload = event.data?.payload || {};
@@ -141,8 +154,8 @@ export function ThankYou() {
             name: current.name,
             phone: current.phone,
             age: current.age,
-            area: current.area,
-            start: current.start,
+            area: current.area || "",
+            start: current.start || "",
           }),
         });
         const data = await response.json();
@@ -166,7 +179,7 @@ export function ThankYou() {
   const priority = booking?.start === "As soon as possible" || booking?.start === "Within the next month";
   const confirmHref = booking
     ? waLink(
-        `Hi Senyara, I am ${booking.name} from ${booking.area}. My child is ${booking.age}. I booked a Free Online Clarity Session for ${booking.slotLabel}. Reference ${booking.id}.`
+        `Hi Senyara, I am ${booking.name}${booking.area ? ` from ${booking.area}` : ""}. My child is ${booking.age}. I booked a Free Online Clarity Session for ${booking.slotLabel}. Reference ${booking.id}.`
       )
     : "";
 

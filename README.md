@@ -6,6 +6,15 @@ After a booking is saved, the site opens `/thank-you/SY-XXXX`. Every new lead is
 
 Copy `.env.example` to `.env.local` and set `SMTP_PASS` to that mailbox’s password. In the Microsoft 365 admin center, open the user, then Mail, then Manage email apps, and turn on Authenticated SMTP. Security defaults block this sign-in, so they need to be off for the mailbox to send.
 
+## Meta tracking
+
+The pixel sends two conversion events, each once per booking:
+
+- `Lead` when a parent submits the form (name, WhatsApp, child’s age).
+- `Schedule` when they pick a time in Calendly on the next screen. This is the real booking, so set the ad set’s conversion event to **Schedule**.
+
+WhatsApp clicks send `Contact`. Set `META_CAPI_TOKEN` to also send `Lead` and `Schedule` from the server through the Conversions API. The server uses the same event IDs as the browser, so Meta counts each booking once.
+
 ## Run it
 
 ```bash

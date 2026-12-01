@@ -1,6 +1,7 @@
 import { after, NextResponse } from "next/server";
 import { BookingError, getBooking, updateBooking } from "../../../../lib/bookings.js";
 import { notifyOffice } from "../../../../lib/mail.js";
+import { metaContext, sendMetaEvent } from "../../../../lib/meta.js";
 import { pushSessionToSheet } from "../../../../lib/sheets.js";
 
 export const dynamic = "force-dynamic";
@@ -29,13 +30,15 @@ export async function PATCH(request, { params }) {
   try {
     const booking = await updateBooking(id, body, { deferSheet: body.scheduleOnly === true });
     if (body.scheduleOnly) {
+      const meta = metaContext(request);
       after(async () => {
-        try {
-          await pushSessionToSheet(booking);
-        } catch (error) {
-          console.error(`The lead spreadsheet was not updated: ${error.message}`);
-        }
-        await notifyOffice(booking);
+        await Promise.all([
+          pushSessionToSheet(booking).catch((error) => {
+            console.error(`The lead spreadsheet was not updated: ${error.message}`);
+          }),
+          notifyOffice(booking),
+          sendMetaEvent("Schedule", booking, meta),
+        ]);
       });
     }
     return NextResponse.json({ booking });
